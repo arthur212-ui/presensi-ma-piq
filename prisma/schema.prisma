@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // UNTUK LOKAL DEVELOPMENT: gunakan sqlite
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  
+  // UNTUK PRODUKSI SUPABASE POSTGRESQL: ubah provider menjadi "postgresql" dan gunakan connection string Supabase
+  // provider = "postgresql"
+  // url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  nama         String
+  role         String   // "ADMIN" | "GURU"
+  guruId       String?  @unique
+  guru         Guru?    @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Guru {
+  id        String     @id // IDG (misal: G-001)
+  nama      String
+  nip       String?    @unique
+  email     String?    @unique
+  user      User?
+  jadwal    Jadwal[]
+  presensi  Presensi[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Kelas {
+  id        String   @id // IDK (misal: K-001)
+  nama      String   @unique
+  siswa     Siswa[]
+  jadwal    Jadwal[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Mapel {
+  id        String   @id // IDM (misal: M-001)
+  nama      String   @unique
+  jadwal    Jadwal[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Jam {
+  id           String   @id @default(uuid())
+  jamKe        Int      @unique
+  waktuMulai   String   // Format: HH.MM (e.g., "07.30")
+  waktuSelesai String   // Format: HH.MM (e.g., "08.30")
+  jadwal       Jadwal[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Siswa {
+  id             String           @id // IDS (misal: S-001)
+  nama           String
+  kelasId        String
+  kelas          Kelas            @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  presensiDetail PresensiDetail[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model Jadwal {
+  id        String     @id @default(uuid())
+  kelasId   String
+  kelas     Kelas      @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  hari      String     // "Senin", "Selasa", "Rabu", "Kamis", "Sabtu"
+  jamId     String
+  jam       Jam        @relation(fields: [jamId], references: [id], onDelete: Cascade)
+  guruId    String
+  guru      Guru       @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  mapelId   String
+  mapel     Mapel      @relation(fields: [mapelId], references: [id], onDelete: Cascade)
+  presensi  Presensi[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([kelasId, hari, jamId])
+}
+
+model Presensi {
+  id        String           @id @default(uuid())
+  jadwalId  String
+  jadwal    Jadwal           @relation(fields: [jadwalId], references: [id], onDelete: Cascade)
+  tanggal   String           // Format: YYYY-MM-DD
+  guruId    String
+  guru      Guru             @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  jurnal    String           // Textarea: Jurnal Pembelajaran
+  details   PresensiDetail[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([jadwalId, tanggal])
+}
+
+model PresensiDetail {
+  id         String   @id @default(uuid())
+  presensiId String
+  presensi   Presensi @relation(fields: [presensiId], references: [id], onDelete: Cascade)
+  siswaId    String
+  siswa      Siswa    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  status     String   // "HADIR" | "IZIN" | "SAKIT" | "ALFA"
+  catatan    String?  // Textarea: Catatan Guru (jika Alfa)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([presensiId, siswaId])
+}
