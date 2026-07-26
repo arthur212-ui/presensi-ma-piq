@@ -104,18 +104,21 @@ export async function importSiswa(rows: Array<{ id: string; nama: string; kelasN
     const rowNum = i + 2 // 1-indexed, skipping header row (Row 1)
     const { id, nama, kelasNama } = rows[i]
 
-    if (!id || !id.toString().trim()) {
+    const cleanId = id ? id.toString().trim() : ""
+    const cleanNama = nama ? nama.toString().trim() : ""
+    const cleanKelasNama = kelasNama ? kelasNama.toString().trim() : ""
+
+    if (!cleanId) {
       errors.push(`Baris ${rowNum}: IDS kosong.`)
       continue
     }
-    const cleanId = id.toString().trim()
 
-    if (!nama || !nama.trim()) {
+    if (!cleanNama) {
       errors.push(`Baris ${rowNum}: Nama kosong.`)
       continue
     }
 
-    if (!kelasNama || !kelasNama.trim()) {
+    if (!cleanKelasNama) {
       errors.push(`Baris ${rowNum}: Kelas kosong.`)
       continue
     }
@@ -126,15 +129,15 @@ export async function importSiswa(rows: Array<{ id: string; nama: string; kelasN
     }
     idsInImport.add(cleanId)
 
-    const dbKelasId = kelasMap.get(kelasNama.trim().toLowerCase())
+    const dbKelasId = kelasMap.get(cleanKelasNama.toLowerCase())
     if (!dbKelasId) {
-      errors.push(`Baris ${rowNum}: Kelas '${kelasNama}' tidak terdaftar di database.`)
+      errors.push(`Baris ${rowNum}: Kelas '${cleanKelasNama}' tidak terdaftar di database.`)
       continue
     }
 
     parsedRows.push({
       id: cleanId,
-      nama: nama.trim(),
+      nama: cleanNama,
       kelasId: dbKelasId
     })
   }
@@ -278,13 +281,17 @@ export async function importGuru(rows: Array<{ id: string; nama: string; nip?: s
     const rowNum = i + 2
     const { id, nama, nip, email } = rows[i]
 
-    if (!id || !id.toString().trim()) {
+    const cleanId = id ? id.toString().trim() : ""
+    const cleanNama = nama ? nama.toString().trim() : ""
+    const cleanNip = nip ? nip.toString().trim() : ""
+    const cleanEmail = email ? email.toString().trim() : ""
+
+    if (!cleanId) {
       errors.push(`Baris ${rowNum}: IDG kosong.`)
       continue
     }
-    const cleanId = id.toString().trim()
 
-    if (!nama || !nama.trim()) {
+    if (!cleanNama) {
       errors.push(`Baris ${rowNum}: Nama Guru kosong.`)
       continue
     }
@@ -297,9 +304,9 @@ export async function importGuru(rows: Array<{ id: string; nama: string; nip?: s
 
     parsedRows.push({
       id: cleanId,
-      nama: nama.trim(),
-      nip: nip ? nip.toString().trim() : undefined,
-      email: email ? email.toString().trim() : undefined
+      nama: cleanNama,
+      nip: cleanNip || undefined,
+      email: cleanEmail || undefined
     })
   }
 
@@ -409,17 +416,18 @@ export async function importKelas(rows: Array<{ id: string; nama: string }>) {
     const rowNum = i + 2
     const { id, nama } = rows[i]
 
-    if (!id || !id.toString().trim()) {
+    const cleanId = id ? id.toString().trim() : ""
+    const cleanNama = nama ? nama.toString().trim() : ""
+
+    if (!cleanId) {
       errors.push(`Baris ${rowNum}: IDK kosong.`)
       continue
     }
-    const cleanId = id.toString().trim()
 
-    if (!nama || !nama.trim()) {
+    if (!cleanNama) {
       errors.push(`Baris ${rowNum}: Nama Kelas kosong.`)
       continue
     }
-    const cleanNama = nama.trim()
 
     if (idsInImport.has(cleanId)) {
       errors.push(`Baris ${rowNum}: IDK '${cleanId}' ganda dalam file.`)
@@ -666,55 +674,60 @@ export async function importJadwal(rows: Array<{
     const rowNum = i + 2
     const { kelasNama, hari, jamKe, guruNama, mapelNama } = rows[i]
 
-    if (!kelasNama || !kelasNama.trim()) {
+    const cleanKelasNama = kelasNama ? kelasNama.toString().trim() : ""
+    const cleanHari = hari ? hari.toString().trim() : ""
+    const cleanGuruNama = guruNama ? guruNama.toString().trim() : ""
+    const cleanMapelNama = mapelNama ? mapelNama.toString().trim() : ""
+    const cleanJamKe = jamKe ? Number(jamKe) : 0
+
+    if (!cleanKelasNama) {
       errors.push(`Baris ${rowNum}: Kelas kosong.`)
       continue
     }
-    if (!hari || !hari.trim()) {
+    if (!cleanHari) {
       errors.push(`Baris ${rowNum}: Hari kosong.`)
       continue
     }
-    if (!jamKe) {
+    if (!cleanJamKe) {
       errors.push(`Baris ${rowNum}: Jam pelajaran ke- kosong.`)
       continue
     }
-    if (!guruNama || !guruNama.trim()) {
+    if (!cleanGuruNama) {
       errors.push(`Baris ${rowNum}: Nama Guru kosong.`)
       continue
     }
-    if (!mapelNama || !mapelNama.trim()) {
+    if (!cleanMapelNama) {
       errors.push(`Baris ${rowNum}: Mapel kosong.`)
       continue
     }
 
-    const cleanHari = hari.trim()
     const validHari = ["Senin", "Selasa", "Rabu", "Kamis", "Sabtu"]
     if (!validHari.includes(cleanHari)) {
       errors.push(`Baris ${rowNum}: Hari '${cleanHari}' tidak valid (hanya boleh: Senin, Selasa, Rabu, Kamis, Sabtu).`)
       continue
     }
 
-    const kelasId = kelasMap.get(kelasNama.toLowerCase().trim())
+    const kelasId = kelasMap.get(cleanKelasNama.toLowerCase())
     if (!kelasId) {
-      errors.push(`Baris ${rowNum}: Kelas '${kelasNama}' tidak ditemukan.`)
+      errors.push(`Baris ${rowNum}: Kelas '${cleanKelasNama}' tidak ditemukan.`)
       continue
     }
 
-    const jamId = jamMap.get(Number(jamKe))
+    const jamId = jamMap.get(cleanJamKe)
     if (!jamId) {
-      errors.push(`Baris ${rowNum}: Jam Pelajaran ke-${jamKe} tidak ditemukan.`)
+      errors.push(`Baris ${rowNum}: Jam Pelajaran ke-${cleanJamKe} tidak ditemukan.`)
       continue
     }
 
-    const guruId = guruMap.get(guruNama.toLowerCase().trim())
+    const guruId = guruMap.get(cleanGuruNama.toLowerCase())
     if (!guruId) {
-      errors.push(`Baris ${rowNum}: Guru '${guruNama}' tidak ditemukan.`)
+      errors.push(`Baris ${rowNum}: Guru '${cleanGuruNama}' tidak ditemukan.`)
       continue
     }
 
-    const mapelId = mapelMap.get(mapelNama.toLowerCase().trim())
+    const mapelId = mapelMap.get(cleanMapelNama.toLowerCase())
     if (!mapelId) {
-      errors.push(`Baris ${rowNum}: Mata Pelajaran '${mapelNama}' tidak ditemukan.`)
+      errors.push(`Baris ${rowNum}: Mata Pelajaran '${cleanMapelNama}' tidak ditemukan.`)
       continue
     }
 
